@@ -50,6 +50,28 @@ export function formatRichMessage(message: RichMessage): string {
 ${metadata}`;
 }
 
+// Telegram Bot API limits CopyTextButton.text to 256 characters.
+export const TELEGRAM_COPY_TEXT_LIMIT = 256;
+
+export function aiInstructions(prefix: string, webhookId?: string): string {
+  return (
+    `Send Telegram notifications by POSTing JSON like {"event": "Deploy finished", "text": "v1.2 is live"} to ${prefix}/t/${webhookId ?? "<webhook-id>"}. ` +
+    `${webhookId ? "" : "Get the webhook id by sending /webhook to @telerts_bot in Telegram. "}Full API: ${prefix}/llms.txt`
+  );
+}
+
+function copyableAiInstruction(prefix: string, webhookId: string): string {
+  const full = aiInstructions(prefix, webhookId);
+  if (full.length <= TELEGRAM_COPY_TEXT_LIMIT) {
+    return full;
+  }
+  const compact = `POST JSON {"event":"Title","text":"Body"} to ${prefix}/t/${webhookId}. Docs: ${prefix}/llms.txt`;
+  if (compact.length <= TELEGRAM_COPY_TEXT_LIMIT) {
+    return compact;
+  }
+  return `${prefix}/t/${webhookId}`.slice(0, TELEGRAM_COPY_TEXT_LIMIT);
+}
+
 export function webhookReply(prefix: string, webhookId: string) {
   const webhookUrl = `${prefix}/t/${webhookId}`;
   return {
@@ -58,8 +80,8 @@ export function webhookReply(prefix: string, webhookId: string) {
       inline_keyboard: [
         [
           {
-            text: "Copy URL",
-            copy_text: { text: webhookUrl },
+            text: "Copy AI Instruction",
+            copy_text: { text: copyableAiInstruction(prefix, webhookId) },
             style: "primary",
           },
           {

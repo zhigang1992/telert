@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
+import { aiInstructions } from '../message';
 
 // Webhook id and section live only in the URL hash (never sent to the server):
 //   #id=<uuid>&api-photo  |  #id=<uuid>  |  #api-photo  |  #api
@@ -25,9 +26,7 @@ const buildHash = (id: string | undefined, section: string) =>
   '#' + [id ? `id=${id}` : '', section].filter(Boolean).join('&');
 
 // What the "Copy AI instructions" button copies.
-const aiInstructions = (id: string | undefined) =>
-  `Send Telegram notifications by POSTing JSON like {"event": "Deploy finished", "text": "v1.2 is live"} to ${ORIGIN}/t/${id ?? '<webhook-id>'}. ` +
-  `${id ? '' : 'Get the webhook id by sending /webhook to @telerts_bot in Telegram. '}Full API: ${ORIGIN}/llms.txt`;
+const buildAiInstructions = (id: string | undefined) => aiInstructions(ORIGIN, id);
 
 const copyText = async (text: string) => {
   try {
@@ -246,7 +245,7 @@ const App = () => {
   const { copied, copy } = useCopy();
   const { id } = hash;
   const fill = (text: string) => text.split('{webhookId}').join(id ?? '<webhook-id>');
-  const instructions = aiInstructions(id);
+  const instructions = buildAiInstructions(id);
 
   useEffect(() => {
     const onHashChange = () => setHash(parseHash(window.location.hash));
